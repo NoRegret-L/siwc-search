@@ -51,11 +51,11 @@ jobs:
         run: cargo build --release --locked
       - name: Smoke tests
         run: |
-          .\target\release\search.exe --version
+          .\target\release\siwc-search.exe --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\target\release\search.exe search --help
+          .\target\release\siwc-search.exe search --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\target\release\search.exe mcp --help
+          .\target\release\siwc-search.exe mcp --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   build-windows:
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: target/release/search.exe
+          path: target/release/siwc-search.exe
           if-no-files-found: error
 
   build-linux:
@@ -89,7 +89,7 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           mkdir -p dist
-          cp target/release/search "dist/siwc-search-${version}-linux-x86_64"
+          cp target/release/siwc-search "dist/siwc-search-${version}-linux-x86_64"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -116,7 +116,7 @@ jobs:
       - name: Rename Windows binary and checksums
         run: |
           version=${GITHUB_REF_NAME#v}
-          mv dist/search.exe "dist/siwc-search-${version}-windows-x86_64.exe"
+          mv dist/siwc-search.exe "dist/siwc-search-${version}-windows-x86_64.exe"
           (cd dist && sha256sum * > ../SHA256SUMS)
           mv SHA256SUMS dist/
       - name: Publish release
@@ -135,7 +135,7 @@ jobs:
           manifest['version'] = version
           manifest['architecture']['64bit']['url'] = (
               f'https://github.com/NoRegret-L/siwc-search/releases/download/'
-              f'v{version}/siwc-search-{version}-windows-x86_64.exe#/search.exe'
+              f'v{version}/siwc-search-{version}-windows-x86_64.exe#/siwc-search.exe'
           )
           manifest['architecture']['64bit']['hash'] = digest
           path.write_text(json.dumps(manifest, indent=2) + '\n')
