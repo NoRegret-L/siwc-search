@@ -25,7 +25,7 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 
 ```powershell
 # Windows：按需配置实际 HTTP CONNECT 代理。
-$env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
+$env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
 search openai login
 search openai models
 search "Vision Transformer" --count 5 --json
@@ -47,7 +47,7 @@ search "Vision Transformer" --count 5 --json
 }
 ```
 
-在 MCP 主机上先完成登录，需要时设置 `DS_SIWC_PROXY`。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
+在 MCP 主机上先完成登录，需要时在 MCP server 的 `env` 里设置 `SIWC_SEARCH_PROXY`。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
 
 ## 架构
 
