@@ -41,14 +41,14 @@ fn select_account(accounts: Vec<Account>) -> Result<Account> {
     }
 }
 
+const DEFAULT_MODEL: &str = "gpt-6.2-sol";
+
 fn model(explicit: Option<&str>) -> Result<String> {
     let model = explicit
         .map(str::to_owned)
         .or_else(|| std::env::var("DS_OPENAI_MODEL").ok())
-        .unwrap_or_default();
-    if model.trim().is_empty() {
-        bail!("select a model with --model or DS_OPENAI_MODEL; run search openai models");
-    }
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_MODEL.to_string());
     Ok(model.trim().to_owned())
 }
 
@@ -95,6 +95,7 @@ fn command_blocking(command: OpenaiCommand) -> Result<i32> {
             for model in client.models(account.id())?.iter() {
                 println!("{}\t{}", model.id(), model.display_name());
             }
+            eprintln!("default model: {DEFAULT_MODEL}");
         }
         OpenaiCommand::Logout => {
             let account = account(&client)?;
