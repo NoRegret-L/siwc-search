@@ -1,0 +1,85 @@
+# siwc-search
+
+Native ChatGPT web search for agents and the command line, via [Sign in with ChatGPT](https://openai.com/chatgpt/) (SIWC). No API key, no Codex CLI, no private endpoints: it uses your eligible ChatGPT plan quota through the official [`siwc`](https://docs.rs/siwc) crate.
+
+The installed binary and MCP tool are both named `search`, so an agent can swap in this tool as its default web search without changing tool names.
+
+**English** | [简体中文](README.zh-CN.md)
+
+## Why
+
+Agent default search is often generic or gated behind extra API keys. This project turns ChatGPT's native web search into a small drop-in tool: structured JSON results, per-result truncation, local caching and usage accounting, all through one CLI/MCP contract.
+
+Unofficial tool. Use an account whose plan permits model and web search access.
+
+## Tools
+
+| Interface | Name | Input | Output |
+| --- | --- | --- | --- |
+| CLI | `search` | `query`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | text list or JSON array (`title`, `url`, `summary`) |
+| MCP | `search` | `query`, `count`, `model`, `domain`, `max_chars`, `no_cache`, `refresh` | single text content block with the JSON array |
+
+Only native `text_result` search hits are returned. No `open_page` results, generated answers or fabricated scores. Exact URLs are deduplicated; result order is preserved.
+
+## Setup
+
+```powershell
+# Windows: configure your actual HTTP CONNECT proxy if needed.
+$env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
+search openai login
+search openai models
+search "Vision Transformer" --model MODEL --count 5 --json
+```
+
+Replace `MODEL` with an ID from `search openai models`, or set `DS_OPENAI_MODEL` once. Multiple local accounts: set `DS_OPENAI_ACCOUNT` to an ID from `search openai status`. Sign out with `search openai logout`; manage authorization in ChatGPT separately.
+
+Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled. Search results are untrusted external content.
+
+## MCP configuration
+
+Run `search mcp` as a stdio server. Example client config:
+
+```json
+{
+  "mcpServers": {
+    "search": { "command": "search", "args": ["mcp"] }
+  }
+}
+```
+
+Set `DS_OPENAI_MODEL` (and `DS_SIWC_PROXY` if needed) in the MCP host environment, and sign in on that host before use.
+
+## Architecture
+
+CLI-as-API: one search use case, two adapters, one contract.
+
+```
+cli.rs / commands.rs ─┐
+                      ├─> search.rs ─> openai.rs (SIWC) ─> cache.rs
+mcp.rs ───────────────┘
+```
+
+- `model.rs`: single source of truth for `SearchResult` and the local domain filter.
+- `search.rs`: the only search use case shared by CLI and MCP.
+- `cache.rs`: per-account/model/query cache for the unfiltered result array.
+- `usage.rs`: append-only JSONL usage log; no fabricated cost estimates (ChatGPT quota is plan-governed).
+
+## Other commands
+
+- `search cache {stats|clear|path|list|show}` — manage the local response cache
+- `search usage [--json] [--since --until | --last] [--group-by day|week|month]` — usage statistics
+- `search config {show|path}`, `search doctor`, `search completions SHELL`
+
+## Install
+
+Prebuilt binaries are attached to [GitHub Releases](https://github.com/NoRegret-L/siwc-search/releases). Scoop and Homebrew manifests, if present, are published there too.
+
+Build from source (Rust 1.89+):
+
+```bash
+cargo build --release --locked
+```
+
+## License
+
+MIT OR Apache-2.0
