@@ -5,9 +5,9 @@
   "license": "MIT|Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/NoRegret-L/siwc-search/releases/download/v0.1.1/siwc-search-0.1.1-windows-x86_64.exe#/search.exe",
+      "url": "https://github.com/NoRegret-L/siwc-search/releases/download/v0.1.1/siwc-search-0.1.1-windows-x86_64.exe#/siwc-search.exe",
       "hash": "0227d994c76eb4921a4a788b4244558a3ca00f5624cf9d1e2a0ae6461a35dbc0"
     }
   },
-  "bin": "search.exe"
+  "bin": "siwc-search.exe"
 }
