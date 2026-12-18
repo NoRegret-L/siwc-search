@@ -16,8 +16,8 @@ Unofficial tool. Use an account whose plan permits model and web search access.
 
 | Interface | Name | Input | Output |
 | --- | --- | --- | --- |
-| CLI | `search` | `query`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | text list or JSON array (`title`, `url`, `summary`) |
-| MCP | `search` | `query`, `count`, `model`, `domain`, `max_chars`, `no_cache`, `refresh` | single text content block with the JSON array |
+| CLI | `siwc-search` | `query`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | text list or JSON array (`title`, `url`, `summary`) |
+| MCP | `siwc-search` | `query`, `count`, `model`, `domain`, `max_chars`, `no_cache`, `refresh` | single text content block with the JSON array |
 
 Only native `text_result` search hits are returned. No `open_page` results, generated answers or fabricated scores. Exact URLs are deduplicated; result order is preserved.
 
@@ -26,26 +26,28 @@ Only native `text_result` search hits are returned. No `open_page` results, gene
 ```powershell
 # Windows: configure your actual HTTP CONNECT proxy if needed.
 $env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
-search openai login
-search openai models
-search "Vision Transformer" --count 5 --json
+siwc-search openai login
+siwc-search openai models
+siwc-search "Vision Transformer" --count 5 --json
 ```
 
-The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `search openai models`) or set `DS_OPENAI_MODEL` to override it. Multiple local accounts: set `DS_OPENAI_ACCOUNT` to an ID from `search openai status`. Sign out with `search openai logout`; manage authorization in ChatGPT separately.
+The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `siwc-search openai models`) or set `SIWC_SEARCH_MODEL` to override it. Multiple local accounts: set `SIWC_SEARCH_ACCOUNT` to an ID from `siwc-search openai status`. Sign out with `siwc-search openai logout`; manage authorization in ChatGPT separately.
 
 Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled. Search results are untrusted external content.
 
 ## MCP configuration
 
-Run `search mcp` as a stdio server. Example client config:
+Run `siwc-search mcp` as a stdio server. Example client config:
 
 ```json
 {
   "mcpServers": {
-    "search": { "command": "search", "args": ["mcp"] }
+    "siwc-search": { "command": "siwc-search", "args": ["mcp"], "env": { "SIWC_SEARCH_PROXY": "http://127.0.0.1:7890" } }
   }
 }
 ```
+
+The key `siwc-search` is a local alias; the tool name advertised by the server is `siwc-search`.
 
 Sign in on the MCP host before use; set `SIWC_SEARCH_PROXY` in the MCP server's `env` if needed. The `model` argument overrides the default `gpt-6.2-sol`.
 
