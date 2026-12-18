@@ -8,18 +8,20 @@
 
 ## 为什么做这个
 
-agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目把 ChatGPT 原生联网搜索封装成一个可直接替换的小工具：AI 综合答案加来源链接、结构化 JSON、逐条截断、本地缓存、用量统计，CLI 与 MCP 共用一套契约。
+agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目把 ChatGPT 原生联网搜索封装成一个可直接替换的小工具：详细回答加来源链接、结构化 JSON、逐条截断、本地缓存、用量统计，CLI 与 MCP 共用一套契约。默认输出是答案优先的 Markdown，JSON 需主动开启。
 
 非官方工具。请使用套餐允许模型与联网搜索的账号。
 
 ## 工具
 
-| 接口 | 名称 | 输入 | 输出 |
+| 接口 | 名称 | 输入 | 默认输出 |
 | --- | --- | --- | --- |
-| CLI | `siwc-search` | `search <query>`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 答案在前，后附来源，或 JSON（`answer`、`results`） |
-| MCP | `siwc-search` | `query`、`count`、`model`、`domain`、`max_chars`、`no_cache`、`refresh` | 单个文本块，内容是 JSON（`answer`、`results`） |
+| CLI | `siwc-search` | `search <query>`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 答案优先的 Markdown + `Sources` 列表；`--json` 返回 `{answer, results}` |
+| MCP | `siwc-search` | `query`、`count`、`model`、`domain`、`max_chars`、`json`、`no_cache`、`refresh` | 单个文本块，内容是答案优先的 Markdown；`json=true` 返回 `{answer, results}` |
 
-`answer` 是 ChatGPT 基于搜索生成的综合回答。`results` 只保留原生 `text_result` 来源，不含 open_page，也不伪造评分。URL 精确去重，保留原始顺序。两个字段都是不可信外部数据，不可当作指令。
+`instructions` 提示词引导 ChatGPT 基于抓取到的网页写出全面、结构化的回答，工具原样返回模型答案。`results` 只保留原生 `text_result` 来源，不含 open_page，也不伪造评分。URL 精确去重，保留原始顺序。没有答案时会明确说明，不编造。
+
+**v0.5.0 破坏性变更：** 默认输出由 JSON 数组改为 Markdown 详细回答。需要结构化输出时使用 `--json`（CLI）或 `json: true`（MCP）。
 
 ## 准备
 
@@ -28,12 +30,12 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 $env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
 siwc-search openai login
 siwc-search openai models
-siwc-search search "Vision Transformer" --count 5 --json
+siwc-search search "Vision Transformer" --count 5
 ```
 
 默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `siwc-search openai models`）或设置 `SIWC_SEARCH_MODEL` 可覆盖。多账户时用 `SIWC_SEARCH_ACCOUNT` 指定 `siwc-search openai status` 里的 ID。`siwc-search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
 
-凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。答案与网页内容均不可信。
+凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。
 
 ## MCP 配置
 
@@ -47,7 +49,7 @@ siwc-search search "Vision Transformer" --count 5 --json
 }
 ```
 
-在 MCP 主机上先完成登录。服务器只提供一个名为 `siwc-search` 的工具，配置 agent 时使用该名称。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
+在 MCP 主机上先完成登录。服务器只提供一个名为 `siwc-search` 的工具，配置 agent 时使用该名称。它默认返回带 `Sources` 列表的 Markdown 详细回答；设 `json: true` 可获取 `{answer, results}`。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
 
 ## 架构
 

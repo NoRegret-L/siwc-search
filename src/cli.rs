@@ -36,7 +36,7 @@ pub enum Command {
         #[arg(long)]
         max_chars: Option<usize>,
 
-        /// Print the structured JSON payload instead of a human-readable list
+        /// Print the structured {answer, results} JSON instead of a detailed Markdown answer
         #[arg(long)]
         json: bool,
 

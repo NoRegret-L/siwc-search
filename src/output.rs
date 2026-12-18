@@ -40,6 +40,40 @@ pub fn search_value(payload: &SearchPayload, max_chars: usize) -> serde_json::Va
     })
 }
 
+/// Answer-first Markdown, mirroring websearch-deepseek's formatResults:
+/// answer as the body (with a heading when the model did not provide one),
+/// then a Sources section of numbered links.
+pub fn render_detailed(payload: &SearchPayload) -> Result<String> {
+    let answer = payload
+        .answer
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty());
+    let mut lines: Vec<String> = Vec::new();
+    match answer {
+        Some(text) if text.starts_with("## ") || text.starts_with("# ") => {
+            lines.push(text.to_owned());
+        }
+        Some(text) => {
+            lines.push("## Search Results Summary".into());
+            lines.push(String::new());
+            lines.push(text.to_owned());
+        }
+        None => lines.push("No synthesized answer was returned.".into()),
+    }
+    if !payload.results.is_empty() {
+        lines.push(String::new());
+        lines.push("---".into());
+        lines.push(String::new());
+        lines.push(format!("### Sources ({}):", payload.results.len()));
+        lines.push(String::new());
+        for (index, item) in payload.results.iter().enumerate() {
+            lines.push(format!("{}. [{}]({})", index + 1, item.title, item.url));
+        }
+    }
+    Ok(format!("{}\n", lines.join("\n")))
+}
+
 pub fn render_search(payload: &SearchPayload, max_chars: usize, json: bool) -> Result<String> {
     if json {
         return Ok(format!(
@@ -47,31 +81,7 @@ pub fn render_search(payload: &SearchPayload, max_chars: usize, json: bool) -> R
             serde_json::to_string_pretty(&search_value(payload, max_chars))?
         ));
     }
-    let mut out = String::new();
-    if let Some(answer) = payload
-        .answer
-        .as_deref()
-        .map(str::trim)
-        .filter(|text| !text.is_empty())
-    {
-        out.push_str(answer);
-        out.push_str("\n\n---\n\n");
-    }
-    if payload.results.is_empty() {
-        if out.is_empty() {
-            return Ok("no results\n".to_string());
-        }
-        return Ok(out);
-    }
-    for (index, item) in payload.results.iter().enumerate() {
-        out.push_str(&format!("{}. {}\n", index + 1, item.title));
-        out.push_str(&format!("   {}\n", item.url));
-        if let Some(summary) = &item.summary {
-            out.push_str(&format!("   {}\n", truncate(summary, max_chars)));
-        }
-        out.push('\n');
-    }
-    Ok(out)
+    render_detailed(payload)
 }
 
 pub fn render_usage(summary: &Summary, json: bool) -> Result<String> {
@@ -131,14 +141,14 @@ mod tests {
     }
 
     #[test]
-    fn text_render_lists_results_without_provenance() {
+    fn text_render_lists_sources_without_summaries_or_provenance() {
         let payload = SearchPayload {
             answer: None,
             results: vec![hit("https://a.example", Some("summary"))],
         };
         let text = render_search(&payload, 300, false).unwrap();
-        assert!(text.contains("1. Title"));
-        assert!(text.contains("https://a.example"));
+        assert!(text.contains("1. [Title](https://a.example)"));
+        assert!(!text.contains("summary"));
         assert!(!text.contains("providers"));
     }
 
@@ -150,8 +160,27 @@ mod tests {
         };
         let text = render_search(&payload, 300, false).unwrap();
         let answer = text.find("synthesized answer").unwrap();
-        let sources = text.find("1. Title").unwrap();
+        let sources = text.find("### Sources (1):").unwrap();
         assert!(answer < sources);
+    }
+
+    #[test]
+    fn text_render_keeps_model_heading_and_marks_missing_answer() {
+        let headed = SearchPayload {
+            answer: Some("## Model heading".into()),
+            results: Vec::new(),
+        };
+        let text = render_search(&headed, 300, false).unwrap();
+        assert!(text.starts_with("## Model heading"));
+        assert!(!text.contains("Search Results Summary"));
+
+        let empty = SearchPayload {
+            answer: None,
+            results: Vec::new(),
+        };
+        assert!(render_search(&empty, 300, false)
+            .unwrap()
+            .contains("No synthesized answer was returned."));
     }
 
     #[test]

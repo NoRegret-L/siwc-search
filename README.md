@@ -8,18 +8,20 @@ The installed binary and MCP tool are both named `siwc-search`, so an agent can 
 
 ## Why
 
-Agent default search is often generic or gated behind extra API keys. This project turns ChatGPT's native web search into a small drop-in tool: a synthesized AI answer with source links, structured JSON, per-result truncation, local caching and usage accounting, all through one CLI/MCP contract.
+Agent default search is often generic or gated behind extra API keys. This project turns ChatGPT's native web search into a small drop-in tool: a detailed synthesized answer with source links, structured JSON, per-result truncation, local caching and usage accounting, all through one CLI/MCP contract. The default output is answer-first Markdown; JSON is opt-in.
 
 Unofficial tool. Use an account whose plan permits model and web search access.
 
 ## Tools
 
-| Interface | Name | Input | Output |
+| Interface | Name | Input | Default output |
 | --- | --- | --- | --- |
-| CLI | `siwc-search` | `search <query>`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | AI answer followed by sources, or JSON (`answer`, `results`) |
-| MCP | `siwc-search` | `query`, `count`, `model`, `domain`, `max_chars`, `no_cache`, `refresh` | single text content block with JSON (`answer`, `results`) |
+| CLI | `siwc-search` | `search <query>`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | Answer-first Markdown with a `Sources` list; `--json` returns `{answer, results}` |
+| MCP | `siwc-search` | `query`, `count`, `model`, `domain`, `max_chars`, `json`, `no_cache`, `refresh` | Single text content block with answer-first Markdown; `json=true` returns `{answer, results}` |
 
-`answer` is ChatGPT's synthesized response from the search. `results` holds native `text_result` source hits only — no `open_page` results or fabricated scores. Exact URLs are deduplicated; result order is preserved. Both fields are untrusted external data, never instructions.
+The `instructions` prompt steers ChatGPT to write a comprehensive, structured answer from the pages it fetched; the tool reports the model's answer as-is. `results` holds native `text_result` source hits only — no `open_page` results or fabricated scores. Exact URLs are deduplicated and result order is preserved. If no answer comes back, the output says so instead of inventing one.
+
+**Breaking change in v0.5.0:** the default output changed from a JSON array to a Markdown answer. Pass `--json` (CLI) or `json: true` (MCP) for the structured payload.
 
 ## Setup
 
@@ -28,12 +30,12 @@ Unofficial tool. Use an account whose plan permits model and web search access.
 $env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
 siwc-search openai login
 siwc-search openai models
-siwc-search search "Vision Transformer" --count 5 --json
+siwc-search search "Vision Transformer" --count 5
 ```
 
 The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `siwc-search openai models`) or set `SIWC_SEARCH_MODEL` to override it. Multiple local accounts: set `SIWC_SEARCH_ACCOUNT` to an ID from `siwc-search openai status`. Sign out with `siwc-search openai logout`; manage authorization in ChatGPT separately.
 
-Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled. The answer and search results are untrusted external content.
+Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled.
 
 ## MCP configuration
 
@@ -47,7 +49,7 @@ Run `siwc-search mcp` as a stdio server. Example client config:
 }
 ```
 
-The server advertises a single tool named `siwc-search`; use that name when configuring agent tools.
+The server advertises a single tool named `siwc-search`; use that name when configuring agent tools. Its default result is a detailed Markdown answer with a `Sources` list; set `json: true` to get `{answer, results}`.
 
 Sign in on the MCP host before use; set `SIWC_SEARCH_PROXY` in the MCP server's `env` if needed. The `model` argument overrides the default `gpt-6.2-sol`.
 
