@@ -16,8 +16,8 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 
 | 接口 | 名称 | 输入 | 输出 |
 | --- | --- | --- | --- |
-| CLI | `search` | `query`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 文本列表或 JSON 数组（`title`、`url`、`summary`） |
-| MCP | `search` | `query`、`count`、`model`、`domain`、`max_chars`、`no_cache`、`refresh` | 单个文本块，内容是 JSON 数组 |
+| CLI | `siwc-search` | `query`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 文本列表或 JSON 数组（`title`、`url`、`summary`） |
+| MCP | `siwc-search` | `query`、`count`、`model`、`domain`、`max_chars`、`no_cache`、`refresh` | 单个文本块，内容是 JSON 数组 |
 
 只返回原生 `text_result` 搜索结果，不混入 open_page、生成回答或伪造评分。URL 精确去重，保留原始顺序。
 
@@ -26,28 +26,28 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 ```powershell
 # Windows：按需配置实际 HTTP CONNECT 代理。
 $env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
-search openai login
-search openai models
-search "Vision Transformer" --count 5 --json
+siwc-search openai login
+siwc-search openai models
+siwc-search "Vision Transformer" --count 5 --json
 ```
 
-默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `search openai models`）或设置 `DS_OPENAI_MODEL` 可覆盖。多账户时用 `DS_OPENAI_ACCOUNT` 指定 `search openai status` 里的 ID。`search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
+默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `siwc-search openai models`）或设置 `SIWC_SEARCH_MODEL` 可覆盖。多账户时用 `SIWC_SEARCH_ACCOUNT` 指定 `siwc-search openai status` 里的 ID。`siwc-search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
 
 凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。网页内容不可信。
 
 ## MCP 配置
 
-`search mcp` 是 stdio 服务器。示例配置：
+`siwc-search mcp` 是 stdio 服务器。示例配置：
 
 ```json
 {
   "mcpServers": {
-    "search": { "command": "search", "args": ["mcp"] }
+    "siwc-search": { "command": "siwc-search", "args": ["mcp"], "env": { "SIWC_SEARCH_PROXY": "http://127.0.0.1:7890" } }
   }
 }
 ```
 
-在 MCP 主机上先完成登录，需要时在 MCP server 的 `env` 里设置 `SIWC_SEARCH_PROXY`。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
+在 MCP 主机上先完成登录。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
 
 ## 架构
 
