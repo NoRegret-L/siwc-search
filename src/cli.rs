@@ -17,7 +17,7 @@ pub enum Command {
 
     /// Search the web through ChatGPT native web search
     Search {
-        /// OpenAI model ID (or DS_OPENAI_MODEL)
+        /// OpenAI model ID (default: gpt-6.2-sol; override with DS_OPENAI_MODEL)
         #[arg(long)]
         model: Option<String>,
 
