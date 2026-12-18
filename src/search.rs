@@ -3,7 +3,7 @@ use anyhow::{bail, Context, Result};
 
 use crate::cache::{Cache, CacheMode, Cached};
 use crate::config::Config;
-use crate::model::{SearchFilter, SearchResult};
+use crate::model::{SearchFilter, SearchPayload, SearchResult};
 use crate::{openai, usage};
 
 const OPENAI_REQUIRED: &str =
@@ -32,6 +32,7 @@ impl Request {
 
 #[derive(Debug)]
 pub struct Outcome {
+    pub answer: Option<String>,
     pub results: Vec<SearchResult>,
     pub from_cache: bool,
     pub wrote_cache: bool,
@@ -56,7 +57,7 @@ pub async fn execute(config: &Config, request: Request) -> Result<Outcome> {
 fn finish(
     config: &Config,
     request: &Request,
-    result: Result<Cached<Vec<SearchResult>>>,
+    result: Result<Cached<SearchPayload>>,
 ) -> Result<Outcome> {
     usage::record(
         config,
@@ -65,11 +66,12 @@ fn finish(
         matches!(&result, Ok(outcome) if outcome.from_cache),
     );
     let outcome = result?;
-    let mut results = outcome.value;
-    let filtered = request.filter.apply(&mut results);
-    results.truncate(usize::from(request.count));
+    let mut payload = outcome.value;
+    let filtered = request.filter.apply(&mut payload.results);
+    payload.results.truncate(usize::from(request.count));
     Ok(Outcome {
-        results,
+        answer: payload.answer,
+        results: payload.results,
         from_cache: outcome.from_cache,
         wrote_cache: outcome.wrote_cache,
         filtered,
@@ -109,23 +111,27 @@ mod tests {
         r.count = 1;
         r.filter.domains = vec!["example.com".into()];
         let cached = Cached {
-            value: vec![
-                crate::model::SearchResult {
-                    title: "a".into(),
-                    url: "https://example.com/a".into(),
-                    summary: None,
-                },
-                crate::model::SearchResult {
-                    title: "b".into(),
-                    url: "https://other.org/b".into(),
-                    summary: None,
-                },
-            ],
+            value: SearchPayload {
+                answer: Some("answer".into()),
+                results: vec![
+                    crate::model::SearchResult {
+                        title: "a".into(),
+                        url: "https://example.com/a".into(),
+                        summary: None,
+                    },
+                    crate::model::SearchResult {
+                        title: "b".into(),
+                        url: "https://other.org/b".into(),
+                        summary: None,
+                    },
+                ],
+            },
             from_cache: true,
             wrote_cache: false,
         };
         let outcome = finish(&config, &r, Ok(cached)).unwrap();
         assert_eq!(outcome.results.len(), 1);
+        assert_eq!(outcome.answer.as_deref(), Some("answer"));
         assert_eq!(outcome.filtered, 1);
         assert!(outcome.from_cache);
     }

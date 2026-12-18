@@ -2,7 +2,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::model::SearchResult;
+use crate::model::SearchPayload;
 use crate::usage::{GroupBy, Summary};
 
 /// Write rendered output to stdout, or overwrite the given file.
@@ -22,8 +22,9 @@ pub fn emit(text: &str, output: Option<&Path>) -> Result<()> {
     }
 }
 
-pub fn search_value(results: &[SearchResult], max_chars: usize) -> serde_json::Value {
-    let items: Vec<serde_json::Value> = results
+pub fn search_value(payload: &SearchPayload, max_chars: usize) -> serde_json::Value {
+    let items: Vec<serde_json::Value> = payload
+        .results
         .iter()
         .map(|item| {
             let mut entry = serde_json::json!({"title": item.title, "url": item.url});
@@ -33,21 +34,36 @@ pub fn search_value(results: &[SearchResult], max_chars: usize) -> serde_json::V
             entry
         })
         .collect();
-    serde_json::Value::Array(items)
+    serde_json::json!({
+        "answer": payload.answer,
+        "results": items,
+    })
 }
 
-pub fn render_search(results: &[SearchResult], max_chars: usize, json: bool) -> Result<String> {
+pub fn render_search(payload: &SearchPayload, max_chars: usize, json: bool) -> Result<String> {
     if json {
         return Ok(format!(
             "{}\n",
-            serde_json::to_string_pretty(&search_value(results, max_chars))?
+            serde_json::to_string_pretty(&search_value(payload, max_chars))?
         ));
     }
-    if results.is_empty() {
-        return Ok("no results\n".to_string());
-    }
     let mut out = String::new();
-    for (index, item) in results.iter().enumerate() {
+    if let Some(answer) = payload
+        .answer
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        out.push_str(answer);
+        out.push_str("\n\n---\n\n");
+    }
+    if payload.results.is_empty() {
+        if out.is_empty() {
+            return Ok("no results\n".to_string());
+        }
+        return Ok(out);
+    }
+    for (index, item) in payload.results.iter().enumerate() {
         out.push_str(&format!("{}. {}\n", index + 1, item.title));
         out.push_str(&format!("   {}\n", item.url));
         if let Some(summary) = &item.summary {
@@ -91,6 +107,7 @@ fn truncate(text: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::SearchResult;
 
     fn hit(url: &str, summary: Option<&str>) -> SearchResult {
         SearchResult {
@@ -102,20 +119,39 @@ mod tests {
 
     #[test]
     fn json_uses_shared_contract_and_applies_max_chars() {
-        let results = vec![hit("https://a.example", Some("abcdefghij"))];
-        let text = render_search(&results, 4, true).unwrap();
+        let payload = SearchPayload {
+            answer: Some("answer".into()),
+            results: vec![hit("https://a.example", Some("abcdefghij"))],
+        };
+        let text = render_search(&payload, 4, true).unwrap();
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(value[0]["summary"], "abcd…");
-        assert_eq!(value[0]["url"], "https://a.example");
+        assert_eq!(value["answer"], "answer");
+        assert_eq!(value["results"][0]["summary"], "abcd…");
+        assert_eq!(value["results"][0]["url"], "https://a.example");
     }
 
     #[test]
     fn text_render_lists_results_without_provenance() {
-        let results = vec![hit("https://a.example", Some("summary"))];
-        let text = render_search(&results, 300, false).unwrap();
+        let payload = SearchPayload {
+            answer: None,
+            results: vec![hit("https://a.example", Some("summary"))],
+        };
+        let text = render_search(&payload, 300, false).unwrap();
         assert!(text.contains("1. Title"));
         assert!(text.contains("https://a.example"));
         assert!(!text.contains("providers"));
+    }
+
+    #[test]
+    fn text_render_puts_answer_before_sources() {
+        let payload = SearchPayload {
+            answer: Some("synthesized answer".into()),
+            results: vec![hit("https://a.example", None)],
+        };
+        let text = render_search(&payload, 300, false).unwrap();
+        let answer = text.find("synthesized answer").unwrap();
+        let sources = text.find("1. Title").unwrap();
+        assert!(answer < sources);
     }
 
     #[test]

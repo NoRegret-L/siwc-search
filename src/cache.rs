@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::SearchResult;
+use crate::model::SearchPayload;
 
 pub const KIND_SEARCH: &str = "search";
 
@@ -237,8 +237,8 @@ pub fn search(
     model: &str,
     query: &str,
     mode: CacheMode,
-    fetch: impl FnOnce() -> Result<Vec<SearchResult>>,
-) -> Result<Cached<Vec<SearchResult>>> {
+    fetch: impl FnOnce() -> Result<SearchPayload>,
+) -> Result<Cached<SearchPayload>> {
     let cache = cache.filter(|_| mode != CacheMode::NoCache);
     let request = serde_json::json!({
         "account": account,
@@ -306,6 +306,7 @@ fn truncate(text: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::SearchResult;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[test]
@@ -322,11 +323,14 @@ mod tests {
         let calls = AtomicUsize::new(0);
         let hit = || {
             calls.fetch_add(1, Ordering::SeqCst);
-            Ok(vec![SearchResult {
-                title: "A".into(),
-                url: "https://a.example".into(),
-                summary: None,
-            }])
+            Ok(SearchPayload {
+                answer: Some("answer".into()),
+                results: vec![SearchResult {
+                    title: "A".into(),
+                    url: "https://a.example".into(),
+                    summary: None,
+                }],
+            })
         };
 
         let first = search(

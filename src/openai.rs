@@ -9,7 +9,7 @@ use url::Url;
 
 use crate::cache::{self, Cache, CacheMode, Cached};
 use crate::cli::OpenaiCommand;
-use crate::model::SearchResult;
+use crate::model::{SearchPayload, SearchResult};
 
 fn client() -> Result<Client> {
     let store = Keychain::open_sealed("io.github.siwc-search", "siwc-search")?;
@@ -113,7 +113,7 @@ pub fn search(
     explicit_model: Option<&str>,
     cache: Option<&Cache>,
     mode: CacheMode,
-) -> Result<Cached<Vec<SearchResult>>> {
+) -> Result<Cached<SearchPayload>> {
     let model = model(explicit_model)?;
     let client = client()?;
     let accounts = client.accounts()?;
@@ -153,6 +153,7 @@ fn request_body(model: &str, query: &str) -> Value {
 struct StreamOutput {
     done: BTreeMap<u64, Value>,
     terminal: Option<Value>,
+    answer: Option<String>,
 }
 
 impl StreamOutput {
@@ -161,7 +162,13 @@ impl StreamOutput {
             Some("response.output_item.done") => {
                 if let Some(index) = event["output_index"].as_u64() {
                     if event["item"].is_object() {
-                        self.done.insert(index, event["item"].clone());
+                        let item = event["item"].clone();
+                        if item["type"] == "message" {
+                            if let Some(text) = answer_text(&item) {
+                                self.answer = Some(text);
+                            }
+                        }
+                        self.done.insert(index, item);
                     }
                 }
             }
@@ -176,7 +183,7 @@ impl StreamOutput {
         Ok(())
     }
 
-    fn finish(self) -> Result<Vec<SearchResult>> {
+    fn finish(self) -> Result<SearchPayload> {
         let terminal = self.terminal.context("missing response.completed")?;
         let mut output = terminal["response"]["output"]
             .as_array()
@@ -195,8 +202,31 @@ impl StreamOutput {
                 output.push(item);
             }
         }
-        search_results(&output)
+        // The final message may arrive in the terminal output instead of a done event.
+        let answer = self.answer.or_else(|| {
+            output
+                .iter()
+                .rev()
+                .find(|item| item["type"] == "message")
+                .and_then(answer_text)
+        });
+        Ok(SearchPayload {
+            answer: answer.filter(|text| !text.trim().is_empty()),
+            results: search_results(&output)?,
+        })
     }
+}
+
+/// Extract the model's answer from a completed `message` output item.
+fn answer_text(item: &Value) -> Option<String> {
+    item["content"]
+        .as_array()?
+        .iter()
+        .filter(|block| block["type"] == "output_text")
+        .filter_map(|block| block["text"].as_str())
+        .map(str::trim)
+        .find(|text| !text.is_empty())
+        .map(str::to_owned)
 }
 
 fn fill_missing(target: &mut Value, fallback: &Value) {
@@ -304,9 +334,12 @@ mod tests {
             ))
             .unwrap();
         stream.observe(terminal(json!([]))).unwrap();
-        let results = stream.finish().unwrap();
-        assert_eq!(results.len(), 1);
-        assert_eq!(results[0].summary.as_deref(), Some("[wordlim: 200] text"));
+        let payload = stream.finish().unwrap();
+        assert_eq!(payload.results.len(), 1);
+        assert_eq!(
+            payload.results[0].summary.as_deref(),
+            Some("[wordlim: 200] text")
+        );
     }
 
     #[test]
@@ -324,7 +357,7 @@ mod tests {
             .observe(terminal(json!([{"id":"ws_test","type":"web_search_call",
             "status":"completed","action":{"type":"search"}}])))
             .unwrap();
-        assert_eq!(stream.finish().unwrap().len(), 1);
+        assert_eq!(stream.finish().unwrap().results.len(), 1);
     }
 
     #[test]
@@ -336,6 +369,33 @@ mod tests {
             .unwrap()
             .is_empty());
         assert!(StreamOutput::default().finish().is_err());
+    }
+
+    #[test]
+    fn answer_text_requires_a_nonempty_output_text_block() {
+        let message = json!({"type": "message", "content": [
+            {"type": "output_text", "text": "  answer  "}
+        ]});
+        assert_eq!(answer_text(&message).as_deref(), Some("answer"));
+        assert!(answer_text(&json!({"type": "message", "content": []})).is_none());
+    }
+
+    #[test]
+    fn finish_captures_message_answer_from_done_events() {
+        let mut stream = StreamOutput::default();
+        stream.observe(done(0, search_item(json!([])))).unwrap();
+        stream
+            .observe(done(
+                1,
+                json!({"id":"msg","type":"message","status":"completed","content":[
+                    {"type":"output_text","text":"synthesized answer"}
+                ]}),
+            ))
+            .unwrap();
+        stream.observe(terminal(json!([]))).unwrap();
+        let payload = stream.finish().unwrap();
+        assert_eq!(payload.answer.as_deref(), Some("synthesized answer"));
+        assert!(payload.results.is_empty());
     }
 
     #[test]

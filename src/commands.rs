@@ -40,7 +40,11 @@ pub async fn search(
         eprintln!("filtered out {} result(s)", outcome.filtered);
     }
     let max_chars = max_chars.unwrap_or(config.default_max_chars);
-    let text = output::render_search(&outcome.results, max_chars, json)?;
+    let payload = crate::model::SearchPayload {
+        answer: outcome.answer,
+        results: outcome.results,
+    };
+    let text = output::render_search(&payload, max_chars, json)?;
     output::emit(&text, output.as_deref())?;
     Ok(0)
 }

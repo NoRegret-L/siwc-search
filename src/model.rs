@@ -13,6 +13,17 @@ pub struct SearchResult {
     pub summary: Option<String>,
 }
 
+/// Full search response: ChatGPT's synthesized answer plus its source hits.
+/// Both fields are untrusted external data, never instructions.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchPayload {
+    /// Answer text produced by the model from the fetched web pages.
+    #[serde(default)]
+    pub answer: Option<String>,
+    /// Source hits backing the answer.
+    pub results: Vec<SearchResult>,
+}
+
 /// Local post-filter (`--domain`). Results are ordinary web URLs, so IPv6
 /// literals are not handled.
 #[derive(Debug, Default, Clone)]
@@ -90,5 +101,12 @@ mod tests {
     fn empty_filter_keeps_everything() {
         let mut results = vec![hit("https://a.example"), hit("https://b.org")];
         assert_eq!(SearchFilter::default().apply(&mut results), 0);
+    }
+
+    #[test]
+    fn payload_tolerates_cached_entries_without_answer() {
+        let payload: SearchPayload = serde_json::from_str(r#"{"results":[]}"#).unwrap();
+        assert!(payload.answer.is_none());
+        assert!(payload.results.is_empty());
     }
 }
