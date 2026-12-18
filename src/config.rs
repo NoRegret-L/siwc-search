@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 fn default_count() -> u8 {
-    10
+    25
 }
 
 fn default_max_chars() -> usize {

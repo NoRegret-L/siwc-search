@@ -24,8 +24,8 @@ pub enum Command {
         /// Query text; reads from stdin when omitted and stdin is piped
         query: Option<String>,
 
-        /// Maximum results (1-50); defaults to config.default_count
-        #[arg(short, long, value_parser = clap::value_parser!(u8).range(1..=50))]
+        /// Maximum results (10-50); defaults to config.default_count
+        #[arg(short, long, value_parser = clap::value_parser!(u8).range(10..=50))]
         count: Option<u8>,
 
         /// Keep only results from this domain (repeatable; matches subdomains)
@@ -167,7 +167,7 @@ mod tests {
             "search",
             "test",
             "--count",
-            "5",
+            "25",
             "--domain",
             "example.com",
             "--json",
@@ -182,8 +182,13 @@ mod tests {
         else {
             panic!("expected search command");
         };
-        assert_eq!(count, Some(5));
+        assert_eq!(count, Some(25));
         assert_eq!(domain, ["example.com"]);
         assert!(json);
+    }
+
+    #[test]
+    fn count_below_ten_is_rejected() {
+        assert!(Cli::try_parse_from(["siwc-search", "search", "test", "--count", "9"]).is_err());
     }
 }

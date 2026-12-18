@@ -122,10 +122,10 @@ fn tool_definitions(config: &Config) -> Value {
                 },
                 "count": {
                     "type": "integer",
-                    "minimum": 1,
+                    "minimum": 10,
                     "maximum": 50,
                     "default": config.default_count,
-                    "description": "Maximum number of results (1-50)",
+                    "description": "Maximum number of results (10-50)",
                 },
                 "model": {
                     "type": "string",
@@ -183,8 +183,8 @@ async fn call_tool(params: Value, config: &Config) -> Result<Value, McpError> {
     let count = integer_argument(&arguments, "count", config.default_count as u64)?;
     let count = u8::try_from(count)
         .ok()
-        .filter(|&n| (1..=50).contains(&n))
-        .ok_or_else(|| McpError::invalid_params("`count` must be between 1 and 50"))?;
+        .filter(|&n| (10..=50).contains(&n))
+        .ok_or_else(|| McpError::invalid_params("`count` must be between 10 and 50"))?;
     let max_chars =
         integer_argument(&arguments, "max_chars", config.default_max_chars as u64)? as usize;
     let filter = SearchFilter {
@@ -311,6 +311,9 @@ mod tests {
     fn search_tool_requires_query_and_bounds_count() {
         assert!(string_argument(&json!({}), "query").is_err());
         let tools = tool_definitions(&Config::default());
+        let schema = &tools[0]["inputSchema"]["properties"]["count"];
+        assert_eq!(schema["minimum"], 10);
+        assert_eq!(schema["default"], 25);
         let required = tools[0]["inputSchema"]["required"].as_array().unwrap();
         assert_eq!(required, &[json!("query")]);
     }

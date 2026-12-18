@@ -23,8 +23,8 @@ impl Request {
         if self.query.trim().is_empty() {
             bail!("query is required");
         }
-        if !(1..=50).contains(&self.count) {
-            bail!("count must be between 1 and 50");
+        if !(10..=50).contains(&self.count) {
+            bail!("count must be between 10 and 50");
         }
         Ok(())
     }
@@ -85,7 +85,7 @@ mod tests {
     fn request() -> Request {
         Request {
             query: "test".into(),
-            count: 10,
+            count: 25,
             filter: SearchFilter::default(),
             mode: CacheMode::NoCache,
             model: None,
@@ -99,7 +99,13 @@ mod tests {
         r.query = "  ".into();
         assert!(r.validate().is_err());
         let mut r = request();
+        r.count = 9;
+        assert!(r.validate().is_err());
+        let mut r = request();
         r.count = 0;
+        assert!(r.validate().is_err());
+        let mut r = request();
+        r.count = 51;
         assert!(r.validate().is_err());
     }
 

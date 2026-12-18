@@ -33,7 +33,7 @@ siwc-search openai models
 siwc-search search "Vision Transformer" --count 5
 ```
 
-The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `siwc-search openai models`) or set `SIWC_SEARCH_MODEL` to override it. Multiple local accounts: set `SIWC_SEARCH_ACCOUNT` to an ID from `siwc-search openai status`. Sign out with `siwc-search openai logout`; manage authorization in ChatGPT separately.
+The `count` setting keeps 25 sources by default and accepts 10-50. The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `siwc-search openai models`) or set `SIWC_SEARCH_MODEL` to override it. Multiple local accounts: set `SIWC_SEARCH_ACCOUNT` to an ID from `siwc-search openai status`. Sign out with `siwc-search openai logout`; manage authorization in ChatGPT separately.
 
 Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled.
 

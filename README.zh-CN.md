@@ -33,7 +33,7 @@ siwc-search openai models
 siwc-search search "Vision Transformer" --count 5
 ```
 
-默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `siwc-search openai models`）或设置 `SIWC_SEARCH_MODEL` 可覆盖。多账户时用 `SIWC_SEARCH_ACCOUNT` 指定 `siwc-search openai status` 里的 ID。`siwc-search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
+`count` 默认保留 25 条来源，范围 10-50。默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `siwc-search openai models`）或设置 `SIWC_SEARCH_MODEL` 可覆盖。多账户时用 `SIWC_SEARCH_ACCOUNT` 指定 `siwc-search openai status` 里的 ID。`siwc-search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
 
 凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。
 
