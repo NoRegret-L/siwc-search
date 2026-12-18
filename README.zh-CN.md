@@ -28,10 +28,10 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 $env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
 search openai login
 search openai models
-search "Vision Transformer" --model MODEL --count 5 --json
+search "Vision Transformer" --count 5 --json
 ```
 
-把 `MODEL` 换成 `search openai models` 列表中的 ID，或设置 `DS_OPENAI_MODEL`。多账户时用 `DS_OPENAI_ACCOUNT` 指定 `search openai status` 里的 ID。`search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
+默认模型是 `gpt-6.2-sol`。用 `--model MODEL`（ID 来自 `search openai models`）或设置 `DS_OPENAI_MODEL` 可覆盖。多账户时用 `DS_OPENAI_ACCOUNT` 指定 `search openai status` 里的 ID。`search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
 
 凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。网页内容不可信。
 
@@ -47,7 +47,7 @@ search "Vision Transformer" --model MODEL --count 5 --json
 }
 ```
 
-在 MCP 主机环境里设置 `DS_OPENAI_MODEL`（需要时加 `DS_SIWC_PROXY`），并在该主机完成登录。
+在 MCP 主机上先完成登录，需要时设置 `DS_SIWC_PROXY`。`model` 参数可覆盖默认模型 `gpt-6.2-sol`。
 
 ## 架构
 
