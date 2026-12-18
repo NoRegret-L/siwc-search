@@ -7,7 +7,7 @@ use crate::model::{SearchFilter, SearchResult};
 use crate::{openai, usage};
 
 const OPENAI_REQUIRED: &str =
-    "ChatGPT search requires local Sign in with ChatGPT authorization: run search openai login";
+    "ChatGPT search requires local Sign in with ChatGPT authorization: run siwc-search openai login";
 
 #[derive(Debug)]
 pub struct Request {
@@ -132,6 +132,6 @@ mod tests {
 
     #[test]
     fn openai_hint_is_actionable() {
-        assert!(OPENAI_REQUIRED.contains("openai login"));
+        assert!(OPENAI_REQUIRED.contains("siwc-search openai login"));
     }
 }
