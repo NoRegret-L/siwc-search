@@ -13,7 +13,7 @@ use crate::model::SearchResult;
 
 fn client() -> Result<Client> {
     let store = Keychain::open_sealed("io.github.ds-tools", "ds-tools")?;
-    let proxy = std::env::var("DS_SIWC_PROXY").ok();
+    let proxy = std::env::var("SIWC_SEARCH_PROXY").ok();
     let https = match proxy.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(proxy) => Https::builder().proxy(proxy)?.build()?,
         None => Https::new()?,
