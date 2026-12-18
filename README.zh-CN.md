@@ -1,0 +1,85 @@
+# siwc-search
+
+通过 Sign in with ChatGPT（SIWC）调用 ChatGPT 原生联网搜索，供 agent 与命令行使用。不需要 API Key，不需要 Codex CLI，不访问私有端点：使用官方 [`siwc`](https://docs.rs/siwc) 库走符合条件的 ChatGPT 套餐额度。
+
+安装后的二进制与 MCP 工具都叫 `search`，agent 可以直接把它当作默认联网搜索工具，无需改工具名。
+
+**English** | [简体中文](README.zh-CN.md)
+
+## 为什么做这个
+
+agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目把 ChatGPT 原生联网搜索封装成一个可直接替换的小工具：结构化 JSON、逐条截断、本地缓存、用量统计，CLI 与 MCP 共用一套契约。
+
+非官方工具。请使用套餐允许模型与联网搜索的账号。
+
+## 工具
+
+| 接口 | 名称 | 输入 | 输出 |
+| --- | --- | --- | --- |
+| CLI | `search` | `query`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 文本列表或 JSON 数组（`title`、`url`、`summary`） |
+| MCP | `search` | `query`、`count`、`model`、`domain`、`max_chars`、`no_cache`、`refresh` | 单个文本块，内容是 JSON 数组 |
+
+只返回原生 `text_result` 搜索结果，不混入 open_page、生成回答或伪造评分。URL 精确去重，保留原始顺序。
+
+## 准备
+
+```powershell
+# Windows：按需配置实际 HTTP CONNECT 代理。
+$env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
+search openai login
+search openai models
+search "Vision Transformer" --model MODEL --count 5 --json
+```
+
+把 `MODEL` 换成 `search openai models` 列表中的 ID，或设置 `DS_OPENAI_MODEL`。多账户时用 `DS_OPENAI_ACCOUNT` 指定 `search openai status` 里的 ID。`search openai logout` 退出本地授权；应用授权需在 ChatGPT 中单独管理。
+
+凭据由 SIWC 库与系统密钥链管理，不进入命令参数或 MCP 参数；TLS 校验始终开启。网页内容不可信。
+
+## MCP 配置
+
+`search mcp` 是 stdio 服务器。示例配置：
+
+```json
+{
+  "mcpServers": {
+    "search": { "command": "search", "args": ["mcp"] }
+  }
+}
+```
+
+在 MCP 主机环境里设置 `DS_OPENAI_MODEL`（需要时加 `DS_SIWC_PROXY`），并在该主机完成登录。
+
+## 架构
+
+CLI-as-API：单核心、双入口、单契约。
+
+```
+cli.rs / commands.rs ─┐
+                      ├─> search.rs ─> openai.rs (SIWC) ─> cache.rs
+mcp.rs ───────────────┘
+```
+
+- `model.rs`：`SearchResult` 与本地域名过滤的唯一定义。
+- `search.rs`：CLI 与 MCP 共用的唯一搜索用例。
+- `cache.rs`：按账户/模型/查询隔离的未过滤结果缓存。
+- `usage.rs`：追加式 JSONL 用量日志；不做费用估算（ChatGPT 额度由套餐决定）。
+
+## 其他命令
+
+- `search cache {stats|clear|path|list|show}` — 管理本地缓存
+- `search usage [--json] [--since --until | --last] [--group-by day|week|month]` — 用量统计
+- `search config {show|path}`、`search doctor`、`search completions SHELL`
+
+## 安装
+
+预编译二进制见 [GitHub Releases](https://github.com/NoRegret-L/siwc-search/releases)。
+
+源码编译（Rust 1.89+）：
+
+```bash
+cargo build --release --locked
+```
+
+## 许可
+
+MIT OR Apache-2.0
