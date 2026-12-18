@@ -4,7 +4,7 @@ use clap::{Parser, Subcommand};
 use clap_complete::Shell;
 
 #[derive(Debug, Parser)]
-#[command(name = "search", version, about)]
+#[command(name = "siwc-search", version, about)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
@@ -17,7 +17,7 @@ pub enum Command {
 
     /// Search the web through ChatGPT native web search
     Search {
-        /// OpenAI model ID (default: gpt-6.2-sol; override with DS_OPENAI_MODEL)
+        /// OpenAI model ID (default: gpt-6.2-sol; override with SIWC_SEARCH_MODEL)
         #[arg(long)]
         model: Option<String>,
 
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn search_defaults_leave_count_and_max_chars_unset() {
-        let cli = Cli::try_parse_from(["search", "search", "test"]).unwrap();
+        let cli = Cli::try_parse_from(["siwc-search", "search", "test"]).unwrap();
         let Command::Search {
             count, max_chars, ..
         } = cli.command
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn search_options_parse() {
         let cli = Cli::try_parse_from([
-            "search",
+            "siwc-search",
             "search",
             "test",
             "--count",
