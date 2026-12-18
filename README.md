@@ -25,7 +25,7 @@ Only native `text_result` search hits are returned. No `open_page` results, gene
 
 ```powershell
 # Windows: configure your actual HTTP CONNECT proxy if needed.
-$env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
+$env:SIWC_SEARCH_PROXY = "http://127.0.0.1:7890"
 search openai login
 search openai models
 search "Vision Transformer" --count 5 --json
@@ -47,7 +47,7 @@ Run `search mcp` as a stdio server. Example client config:
 }
 ```
 
-Sign in on the MCP host before use; set `DS_SIWC_PROXY` if needed. The `model` argument overrides the default `gpt-6.2-sol`.
+Sign in on the MCP host before use; set `SIWC_SEARCH_PROXY` in the MCP server's `env` if needed. The `model` argument overrides the default `gpt-6.2-sol`.
 
 ## Architecture
 
