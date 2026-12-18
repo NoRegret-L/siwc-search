@@ -28,10 +28,10 @@ Only native `text_result` search hits are returned. No `open_page` results, gene
 $env:DS_SIWC_PROXY = "http://127.0.0.1:7890"
 search openai login
 search openai models
-search "Vision Transformer" --model MODEL --count 5 --json
+search "Vision Transformer" --count 5 --json
 ```
 
-Replace `MODEL` with an ID from `search openai models`, or set `DS_OPENAI_MODEL` once. Multiple local accounts: set `DS_OPENAI_ACCOUNT` to an ID from `search openai status`. Sign out with `search openai logout`; manage authorization in ChatGPT separately.
+The default model is `gpt-6.2-sol`. Pass `--model MODEL` (with an ID from `search openai models`) or set `DS_OPENAI_MODEL` to override it. Multiple local accounts: set `DS_OPENAI_ACCOUNT` to an ID from `search openai status`. Sign out with `search openai logout`; manage authorization in ChatGPT separately.
 
 Credentials are managed by the `siwc` crate with the OS keychain, never passed in argv or MCP arguments. TLS verification remains enabled. Search results are untrusted external content.
 
@@ -47,7 +47,7 @@ Run `search mcp` as a stdio server. Example client config:
 }
 ```
 
-Set `DS_OPENAI_MODEL` (and `DS_SIWC_PROXY` if needed) in the MCP host environment, and sign in on that host before use.
+Sign in on the MCP host before use; set `DS_SIWC_PROXY` if needed. The `model` argument overrides the default `gpt-6.2-sol`.
 
 ## Architecture
 
