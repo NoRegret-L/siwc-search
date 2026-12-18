@@ -1,12 +1,12 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Native ChatGPT web search CLI and MCP server via Sign in with ChatGPT",
   "homepage": "https://github.com/NoRegret-L/siwc-search",
   "license": "MIT|Apache-2.0",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/NoRegret-L/siwc-search/releases/download/v0.2.0/siwc-search-0.2.0-windows-x86_64.exe#/siwc-search.exe",
-      "hash": "3a031e6c3959f25ce98db7edc3793a7fbed3293b06fa599e92d8c4b884471e20"
+      "url": "https://github.com/NoRegret-L/siwc-search/releases/download/v0.3.0/siwc-search-0.3.0-windows-x86_64.exe#/siwc-search.exe",
+      "hash": "d617fabb79aa8f296bfbff0d4ee150762c708dccc68e9f53fe20bb388399cea4"
     }
   },
   "bin": "siwc-search.exe"
