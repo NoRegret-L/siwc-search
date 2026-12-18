@@ -87,7 +87,7 @@ pub fn completions(shell: clap_complete::Shell) -> Result<i32> {
     use clap::CommandFactory;
 
     let mut command = crate::cli::Cli::command();
-    clap_complete::generate(shell, &mut command, "search", &mut std::io::stdout());
+    clap_complete::generate(shell, &mut command, "siwc-search", &mut std::io::stdout());
     Ok(0)
 }
 
