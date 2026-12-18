@@ -120,3 +120,27 @@ jobs:
           mv SHA256SUMS dist/
       - name: Publish release
         run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+      - name: Update Scoop bucket manifest
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          hash=$(grep "siwc-search-${version}-windows-x86_64.exe" dist/SHA256SUMS | cut -d' ' -f1)
+          git fetch origin main
+          git switch --detach origin/main
+          python3 - "$version" "$hash" <<'PY'
+          import json, pathlib, sys
+          version, digest = sys.argv[1], sys.argv[2]
+          path = pathlib.Path('bucket/siwc-search.json')
+          manifest = json.loads(path.read_text())
+          manifest['version'] = version
+          manifest['architecture']['64bit']['url'] = (
+              f'https://github.com/NoRegret-L/siwc-search/releases/download/'
+              f'v{version}/siwc-search-{version}-windows-x86_64.exe#/search.exe'
+          )
+          manifest['architecture']['64bit']['hash'] = digest
+          path.write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bucket/siwc-search.json
+          git commit -m "chore: update Scoop manifest for v${version}" || exit 0
+          git push origin HEAD:main
