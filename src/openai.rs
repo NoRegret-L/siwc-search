@@ -28,16 +28,18 @@ fn account(client: &Client) -> Result<Account> {
 }
 
 fn select_account(accounts: Vec<Account>) -> Result<Account> {
-    if let Ok(id) = std::env::var("DS_OPENAI_ACCOUNT") {
+    if let Ok(id) = std::env::var("SIWC_SEARCH_ACCOUNT") {
         return accounts
             .into_iter()
             .find(|a| a.id().to_string() == id)
-            .context("DS_OPENAI_ACCOUNT not found; run search openai status");
+            .context("SIWC_SEARCH_ACCOUNT not found; run siwc-search openai status");
     }
     match accounts.as_slice() {
-        [] => bail!("no ChatGPT account; run search openai login"),
+        [] => bail!("no ChatGPT account; run siwc-search openai login"),
         [_] => Ok(accounts.into_iter().next().expect("one account")),
-        _ => bail!("multiple ChatGPT accounts; set DS_OPENAI_ACCOUNT using search openai status"),
+        _ => bail!(
+            "multiple ChatGPT accounts; set SIWC_SEARCH_ACCOUNT using siwc-search openai status"
+        ),
     }
 }
 
@@ -46,7 +48,7 @@ const DEFAULT_MODEL: &str = "gpt-6.2-sol";
 fn model(explicit: Option<&str>) -> Result<String> {
     let model = explicit
         .map(str::to_owned)
-        .or_else(|| std::env::var("DS_OPENAI_MODEL").ok())
+        .or_else(|| std::env::var("SIWC_SEARCH_MODEL").ok())
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_MODEL.to_string());
     Ok(model.trim().to_owned())
