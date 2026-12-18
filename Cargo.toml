@@ -1,6 +1,6 @@
 [package]
 name = "siwc-search"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.89"
 description = "ChatGPT native web search CLI and MCP server via Sign in with ChatGPT"
