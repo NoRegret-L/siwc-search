@@ -19,7 +19,7 @@ agent 默认联网搜索往往比较通用，或需要额外 API Key。本项目
 | CLI | `siwc-search` | `search <query>`、`--count`、`--model`、`--domain`、`--max-chars`、`--json`、`--no-cache`、`--refresh`、`-o/--output` | 答案优先的 Markdown + `Sources` 列表；`--json` 返回 `{answer, results}` |
 | MCP | `siwc-search` | `query`、`count`、`model`、`domain`、`max_chars`、`json`、`no_cache`、`refresh` | 单个文本块，内容是答案优先的 Markdown；`json=true` 返回 `{answer, results}` |
 
-`instructions` 提示词引导 ChatGPT 基于抓取到的网页写出全面、结构化的回答，工具原样返回模型答案。`results` 只保留原生 `text_result` 来源，不含 open_page，也不伪造评分。URL 精确去重，保留原始顺序。没有答案时会明确说明，不编造。
+`instructions` 提示词引导 ChatGPT 基于抓取到的网页写出全面、结构化的回答，工具原样返回模型答案。默认模型 `gpt-6.2-sol` 的思考等级固定为 `low`。`results` 只保留原生 `text_result` 来源，不含 open_page，也不伪造评分。URL 精确去重，保留原始顺序。没有答案时会明确说明，不编造。
 
 **v0.5.0 破坏性变更：** 默认输出由 JSON 数组改为 Markdown 详细回答。需要结构化输出时使用 `--json`（CLI）或 `json: true`（MCP）。
 

@@ -19,7 +19,7 @@ Unofficial tool. Use an account whose plan permits model and web search access.
 | CLI | `siwc-search` | `search <query>`, `--count`, `--model`, `--domain`, `--max-chars`, `--json`, `--no-cache`, `--refresh`, `-o/--output` | Answer-first Markdown with a `Sources` list; `--json` returns `{answer, results}` |
 | MCP | `siwc-search` | `query`, `count`, `model`, `domain`, `max_chars`, `json`, `no_cache`, `refresh` | Single text content block with answer-first Markdown; `json=true` returns `{answer, results}` |
 
-The `instructions` prompt steers ChatGPT to write a comprehensive, structured answer from the pages it fetched; the tool reports the model's answer as-is. `results` holds native `text_result` source hits only — no `open_page` results or fabricated scores. Exact URLs are deduplicated and result order is preserved. If no answer comes back, the output says so instead of inventing one.
+The `instructions` prompt steers ChatGPT to write a comprehensive, structured answer from the pages it fetched; the tool reports the model's answer as-is. Reasoning effort is fixed to `low` for the default `gpt-6.2-sol` model. `results` holds native `text_result` source hits only — no `open_page` results or fabricated scores. Exact URLs are deduplicated and result order is preserved. If no answer comes back, the output says so instead of inventing one.
 
 **Breaking change in v0.5.0:** the default output changed from a JSON array to a Markdown answer. Pass `--json` (CLI) or `json: true` (MCP) for the structured payload.
 

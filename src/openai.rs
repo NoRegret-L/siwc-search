@@ -154,6 +154,7 @@ fn request_body(model: &str, query: &str) -> Value {
         "model": model,
         "input": [{"role": "user", "content": query}],
         "instructions": SEARCH_INSTRUCTIONS,
+        "reasoning": {"effort": "low"},
         "tools": [{"type": "web_search"}],
         "tool_choice": "required",
         "include": ["web_search_call.action.sources", "web_search_call.results"],
@@ -418,6 +419,7 @@ mod tests {
         assert_eq!(body["tools"][0]["type"], "web_search");
         assert_eq!(body["store"], false);
         assert_eq!(body["stream"], true);
+        assert_eq!(body["reasoning"]["effort"], "low");
         assert!(body["instructions"]
             .as_str()
             .unwrap()
